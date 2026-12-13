@@ -1,0 +1,30 @@
+name: Compilar APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair o projeto
+        run: |
+          Z=$(ls *.zip 2>/dev/null | head -1)
+          if [ -n "$Z" ]; then unzip -o "$Z" -d _src; fi
+          F=$(find . -name settings.gradle.kts | head -1)
+          if [ -z "$F" ]; then echo "Projeto não encontrado: envie o zip"; exit 1; fi
+          echo "DIR=$(dirname "$F")" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Compilar e testar
+        run: gradle -p "$DIR" testDebugUnitTest assembleDebug --no-daemon
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JSVPNTunnel-apk
+          path: ${{ env.DIR }}/app/build/outputs/apk/debug/app-debug.apk
